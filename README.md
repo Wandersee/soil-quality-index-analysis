@@ -4,6 +4,33 @@ This repository documents a reproducible analytical workflow for developing and 
 
 The project is based on a doctoral research workflow involving soil biological, chemical, physical, salinity, sodicity, and organic matter indicators. The current repository is under active development and is intended as a technical-scientific portfolio of the SQI analysis pipeline.
 
+## Run the synthetic demo
+
+Try the public example with Python 3.12 on Linux or macOS. From the repository root, run:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-demo.txt
+python demo.py
+python -m unittest -v test_demo
+```
+
+![Absolute PCA loadings and full versus compact synthetic soil quality scores](docs/synthetic_sqi.png)
+
+**What the example shows.** Can three indicators approximate a six-indicator score? Both scores share inputs, so agreement is expected. The diagonal marks equal scores. No yield data enter this comparison, and agreement cannot establish agronomic validity.
+
+### Design and interpretation
+
+1. Generate 120 fictional orchards from ten farms (NumPy seed 42). Three simulated gradients with shared farm effects and individual noise produce six positive indicators in arbitrary units. The pairs are correlated by design.
+2. Use farms 1–8 for calibration (96 orchards). Standardize each indicator by its calibration mean and sample standard deviation. Apply SVD and retain correlation-matrix eigenvalues above one. For each retained component in descending order, select the largest absolute loading among unused indicators. Loadings are eigenvectors scaled by the square root of the eigenvalue. Exact ties favor column order.
+3. Apply calibration min–max ranges to all orchards. Higher organic C, beta-glucosidase and porosity score higher. Reverse bulk density and both sodium indicators. Clip scores to [0, 1] and report how many values fell outside calibration per orchard. Missing or nonfinite inputs fail explicitly.
+4. Average the six scores with equal weights and compare with the mean of the three selected scores. Farms 9–10 (24 orchards) contribute only to scoring. Three held-out values required clipping. The retained components explain 93.1% of calibration variance. Small loading differences within pairs mean representative choices may change with another seed.
+
+Each run replaces four CSV files in `demo-output/` and generates `synthetic_sqi.png`. Join `orchards.csv` to `scores.csv` by orchard ID. Inspect the calibration ranges, signed loadings and selections in `indicators.csv` and the spectrum in `variance.csv`.
+
+The public example is a teaching exercise. Its synthetic indices are separate from the manuscript candidates below. The research scripts, scoring rules and private data remain unchanged.
+
 ## Repository status
 
 This project currently contains:
@@ -31,7 +58,7 @@ The following private paths are intentionally ignored by Git:
 * `figures/private/`
 * `tables/private/`
 
-Public example or anonymized datasets may be added later.
+The standalone demo generates its own inputs without reading study files.
 
 ## Current analytical workflow
 
@@ -142,7 +169,7 @@ soil-quality-index-analysis/
 └── requirements.txt
 ```
 
-## How to run
+## How to run the original research workflow
 
 Install the required Python packages:
 
@@ -181,11 +208,10 @@ These decisions are documented in `docs/decision_log.md`, `docs/scoring_strategy
 * Update the manuscript draft to reflect `MDS10_without_CE_SQI` as the principal candidate;
 * Prepare a clear Methods narrative matching the current reproducible workflow;
 * Draft the Results and Discussion sections for the SQI manuscript;
-* Add simulated or anonymized example data in the future, after ensuring that no unpublished private data are exposed;
 * Revisit CE-containing candidates only as sensitivity analyses, not as principal SQI versions.
 
 ## Author
 
 - Patryk Ramon Wandersee
 - Agronomist | PhD in Soil Science
-- GitHub: [PatrykWandersee](https://github.com/PatrykWandersee)
+- GitHub: [Wandersee](https://github.com/Wandersee)

@@ -23,3 +23,5 @@ Thumbs.db
 # Private outputs
 tables/private/
 figures/private/
+
+/demo-output/
