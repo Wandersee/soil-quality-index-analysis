@@ -25,21 +25,29 @@ def check(x):
         raise ValueError("Expected complete, finite, nonnegative indicator rows")
 
 
+def select(eigen, loadings):
+    # Pick one unique representative per retained component, in variance order.
+    selected = []
+    for col in loadings[:, eigen > 1].T:
+        available = [j for j in range(len(col)) if j not in selected]
+        selected.append(max(available, key=lambda j: abs(col[j])))
+    if not selected:
+        raise ValueError("No component retained")
+    return selected
+
+
 def fit(x):
     check(x)
     if len(x) <= len(NAMES) or np.any(np.ptp(x, axis=0) == 0):
         raise ValueError("Need more rows than indicators and nonconstant columns")
-    z = (x - x.mean(axis=0)) / x.std(axis=0, ddof=1)
+    std = x.std(axis=0, ddof=1)
+    if not np.isfinite(std).all() or (std == 0).any():
+        raise ValueError("Invalid calibration scale")
+    z = (x - x.mean(axis=0)) / std
     _, singular, axes = np.linalg.svd(z, full_matrices=False)
     eigen = singular**2 / (len(x) - 1)
     loadings = axes.T * np.sqrt(eigen)
-    # Pick one unique representative per retained component, in variance order.
-    selected = []
-    for col in loadings[:, eigen > 1].T:
-        available = [j for j in range(len(NAMES)) if j not in selected]
-        selected.append(max(available, key=lambda j: abs(col[j])))
-    if not selected:
-        raise ValueError("No component retained")
+    selected = select(eigen, loadings)
     return x.min(axis=0), x.max(axis=0), eigen, loadings, selected
 
 
@@ -94,6 +102,24 @@ def calibrate(farms, x):
     return train, model
 
 
+def stability():
+    """Compare unordered selections with seed 42, always excluding farms 9 and 10."""
+    farms, x = simulate(42)
+    reference = set(calibrate(farms, x)[1][-1])
+    for seed, omitted in ([(i, 0) for i in range(100)] + [(42, i) for i in range(1, 9)]):
+        farms, x = simulate(seed)
+        _, _, eigen, loadings, selected = fit(x[(farms <= 8) & (farms != omitted)])
+        chosen = set(selected)
+        gaps = []
+        for pc in range(len(selected)):
+            eligible = sorted(abs(v) for j, v in enumerate(loadings[:, pc])
+                              if j not in selected[:pc])
+            gaps.append(eligible[-1] - eligible[-2])
+        yield (seed, omitted, len(selected), " | ".join(NAMES[j] for j in sorted(chosen)),
+               len(chosen & reference) / len(chosen | reference),
+               min(abs(eigen - 1)), min(gaps))
+
+
 def main():
     farms, x = simulate()
     train, model = calibrate(farms, x)
@@ -112,6 +138,8 @@ def main():
     save("scores.csv", ["orchard", *NAMES, "full", "compact", "outside_calibration"],
          ([i+1, *values, full[i], compact[i], int(((x[i] < low) | (x[i] > high)).sum())]
           for i, values in enumerate(scaled)))
+    save("stability.csv", ["seed", "omitted_farm", "retained", "indicators",
+                           "jaccard_vs_42", "min_kaiser_distance", "min_loading_gap"], stability())
     plot(model, train, full, compact)
     print("Synthetic demo saved in", OUT)
 

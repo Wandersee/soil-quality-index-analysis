@@ -27,7 +27,11 @@ python -m unittest -v test_demo
 3. Apply calibration min–max ranges to all orchards. Higher organic C, beta-glucosidase and porosity score higher. Reverse bulk density and both sodium indicators. Clip scores to [0, 1] and report how many values fell outside calibration per orchard. Missing or nonfinite inputs fail explicitly.
 4. Average the six scores with equal weights and compare with the mean of the three selected scores. Farms 9–10 (24 orchards) contribute only to scoring. Three held-out values required clipping. The retained components explain 93.1% of calibration variance. Small loading differences within pairs mean representative choices may change with another seed.
 
-Each run replaces four CSV files in `demo-output/` and generates `synthetic_sqi.png`. Join `orchards.csv` to `scores.csv` by orchard ID. Inspect the calibration ranges, signed loadings and selections in `indicators.csv` and the spectrum in `variance.csv`.
+**Selection stability.** The greedy rule commits to one indicator at a time without revisiting earlier choices. It does not optimize the trio jointly or enforce representation of soil functions. Across seeds 0–99 the simulation retained three components every time but produced 20 different unordered trios. Only six runs matched seed 42. Keeping seed 42 and omitting one calibration farm at a time preserved the trio in one of eight runs. This describes the synthetic generator and selection rule only. The research workflow also considers redundancy, yield associations and agronomic interpretation.
+
+Each run replaces five CSV files in `demo-output/` and generates `synthetic_sqi.png`. Join `orchards.csv` to `scores.csv` by orchard ID. Inspect the calibration ranges, signed loadings and selections in `indicators.csv` and the spectrum in `variance.csv`.
+
+In `stability.csv`, omitted farm 0 denotes all eight calibration farms. Rows 1–100 cover seeds 0–99. The last eight rows omit one calibration farm each at seed 42. Jaccard similarity is the intersection size divided by the union size relative to the seed-42 reference set. The final columns report the smallest absolute distance of any eigenvalue from one and the narrowest gap between the two leading eligible absolute loadings across retained components. Farms 9 and 10 are always excluded from selection.
 
 The public example is a teaching exercise. Its synthetic indices are separate from the manuscript candidates below. The research scripts, scoring rules and private data remain unchanged.
 
